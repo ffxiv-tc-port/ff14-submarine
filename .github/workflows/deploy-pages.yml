@@ -25,9 +25,19 @@ jobs:
       - run: npm install -g yarn
       - run: yarn install --frozen-lockfile
       - run: yarn build
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+      # upload-pages-artifact 是組合型 action，內部的 actions/upload-artifact@v4 沒釘 SHA ⇒ org 釘 SHA 政策在 Set up job 擋下；
+      # 展開成它 v3.0.1 在 Linux 上的兩步（打包＋上傳），名稱與保留天數照原樣。
+      - name: Archive artifact
+        shell: sh
+        run: |
+          tar --dereference --hard-dereference --directory dist -cvf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          path: dist
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
   deploy:
     needs: build
